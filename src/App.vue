@@ -203,7 +203,7 @@ let timer, dramaSyncTimer;
 const linkedActivity=ref(null);
 const eventDramaLinks=computed(()=>linkedSeriesForEvent(privateDramaSnapshot.value?.events||[],item.value?.id).map(id=>privateDramaSnapshot.value.dramas.find(d=>d.id===id)).filter(Boolean));
 function openLinkedDrama(id){focusDramaId.value=id;openDrama();}
-async function syncDramaActivities(){if(!dramaPreviewEnabled)return;const revision=++dramaSyncRevision;try{let test;if(cloudDramaPreview||dramaPublicEnabled){test=await loadCloudDrama();}else{const response=await fetch('/__drama_test_data');if(!response.ok)return;test=await response.json();}if(revision!==dramaSyncRevision)return;privateDramaSnapshot.value=test;privateDramaError.value='';data.dramaPreviewEvents=tourPreviewEvents(test.events);}catch(e){if(revision!==dramaSyncRevision)return;privateDramaError.value=e.message;if(cloudDramaPreview){privateDramaSnapshot.value=null;data.dramaPreviewEvents=[];}}}
+async function syncDramaActivities(){if(!dramaPreviewEnabled||(dramaPublicEnabled&&document.hidden))return;const revision=++dramaSyncRevision;try{let test;if(cloudDramaPreview||dramaPublicEnabled){test=await loadCloudDrama();}else{const response=await fetch('/__drama_test_data');if(!response.ok)return;test=await response.json();}if(revision!==dramaSyncRevision)return;privateDramaSnapshot.value=test;privateDramaError.value='';data.dramaPreviewEvents=tourPreviewEvents(test.events);}catch(e){if(revision!==dramaSyncRevision)return;privateDramaError.value=e.message;if(cloudDramaPreview){privateDramaSnapshot.value=null;data.dramaPreviewEvents=[];}}}
 
 watch(()=>account.user?.id,()=>{if(cloudDramaPreview){++dramaSyncRevision;privateDramaSnapshot.value=null;data.dramaPreviewEvents=[];syncDramaActivities();}});
 watch(()=>view.month,()=>data.sync());
@@ -220,7 +220,7 @@ function closeMenus(e) {
 }
 onMounted(() => {
   syncDramaActivities();
-  if(dramaPreviewEnabled)dramaSyncTimer=setInterval(syncDramaActivities,(cloudDramaPreview||dramaPublicEnabled)?30000:2000);
+  if(dramaPreviewEnabled)dramaSyncTimer=setInterval(syncDramaActivities,dramaPublicEnabled?60000:cloudDramaPreview?30000:2000);
   applyHash();
   window.addEventListener('hashchange',applyHash);
   account.initialize();

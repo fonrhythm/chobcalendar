@@ -15,9 +15,24 @@ export async function readPrivateDrama(client){
  return {dramas:series.filter(r=>r.state!=='archived').map(r=>({...r.data,id:r.id,_version:r.version})),changes:notices.map(r=>r.change),events:events.map(r=>({...r.data,id:r.id,dramaId:r.series_id,eventId:r.event_id})),platforms,artists:await artistCatalog(client,session.data.session.user.id)};
 }
 
-export async function readPublicDrama(client){
- if(!client)throw Error('剧集数据服务尚未配置');
- const result=await client.rpc('chob_drama_public_feed');
- if(result.error)throw Error(result.error.message);
- return result.data;
+// Public RPC only. Never cache sessions, private preview, or account responses here.
+export function createPublicDramaReader({now=Date.now,ttl=60000,retryDelay=15000}={}){
+ const entries=new WeakMap();
+ async function read(client){
+  if(!client)throw Error('剧集数据服务尚未配置');
+  let entry=entries.get(client);if(!entry){entry={};entries.set(client,entry);}
+  if(entry.value&&now()-entry.at<ttl)return entry.value;
+  if(entry.pending)return entry.pending;
+  if(entry.error&&now()<entry.retryAt)throw entry.error;
+  entry.pending=Promise.resolve().then(()=>client.rpc('chob_drama_public_feed')).then(result=>{
+   if(result.error)throw Error(result.error.message);
+   if(!result.data||!Array.isArray(result.data.dramas)||!Array.isArray(result.data.changes))throw Error('剧集数据格式异常');
+   entry.value=result.data;entry.at=now();entry.error=null;return result.data;
+  }).catch(error=>{entry.error=error;entry.retryAt=now()+retryDelay;throw error;}).finally(()=>{entry.pending=null;});
+  return entry.pending;
+ }
+ return {read,invalidate:client=>entries.delete(client)};
 }
+const publicReader=createPublicDramaReader();
+export const readPublicDrama=client=>publicReader.read(client);
+export const invalidatePublicDrama=client=>publicReader.invalidate(client);

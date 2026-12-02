@@ -41,9 +41,9 @@ const props=defineProps({embedded:Boolean,publicMode:Boolean,focusDramaId:String
 const db=ref(props.loadSnapshot?{dramas:[],changes:[],events:[],platforms:[],artists:[]}:saved?.dramas && saved?.platforms && saved?.events && saved?.changes && saved?.artists?saved:structuredClone(initialData));
 const storageError=ref(''),loading=ref(true);
 let polling,refreshRevision=0;
-async function refresh(){const revision=++refreshRevision;try{let snapshot;if(props.loadSnapshot){snapshot=await props.loadSnapshot();}else{const response=await fetch('/__drama_test_data');if(!response.ok)throw Error('测试数据读取失败');snapshot=await response.json();}if(revision!==refreshRevision)return;db.value=validateDramaSnapshot(snapshot);storageError.value='';}catch(e){if(revision!==refreshRevision)return;storageError.value=tr(e.message);}finally{if(revision===refreshRevision)loading.value=false;}}
+async function refresh(){if(props.publicMode&&document.hidden)return;const revision=++refreshRevision;try{let snapshot;if(props.loadSnapshot){snapshot=await props.loadSnapshot();}else{const response=await fetch('/__drama_test_data');if(!response.ok)throw Error('测试数据读取失败');snapshot=await response.json();}if(revision!==refreshRevision)return;db.value=validateDramaSnapshot(snapshot);storageError.value='';}catch(e){if(revision!==refreshRevision)return;storageError.value=tr(e.message);}finally{if(revision===refreshRevision)loading.value=false;}}
 watch(()=>account.user?.id,()=>{if(props.loadSnapshot){++refreshRevision;selected.value=null;eventSelected.value=null;db.value={dramas:[],changes:[],events:[],platforms:[],artists:[]};loading.value=true;refresh();}});
-function startPolling(){if(!polling)polling=setInterval(refresh,props.loadSnapshot?30000:2000);}
+function startPolling(){if(!polling)polling=setInterval(refresh,props.publicMode?60000:props.loadSnapshot?30000:2000);}
 function stopPolling(){++refreshRevision;clearInterval(polling);polling=null;}
 let hasActivated=false;onMounted(()=>{refresh();startPolling();});onActivated(()=>{if(hasActivated)refresh();hasActivated=true;startPolling();});onDeactivated(stopPolling);onBeforeUnmount(stopPolling);
 
