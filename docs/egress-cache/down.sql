@@ -1,0 +1,10 @@
+BEGIN;
+SET LOCAL lock_timeout='5s';
+SET LOCAL statement_timeout='30s';
+DROP FUNCTION public.chob_public_versions();
+DO $$DECLARE r record; BEGIN FOR r IN SELECT tgname,tgrelid::regclass rel FROM pg_trigger WHERE tgname LIKE 'chob_cache_version%' AND tgfoid='chob_cache.bump()'::regprocedure LOOP EXECUTE format('DROP TRIGGER %I ON %s',r.tgname,r.rel);END LOOP;END $$;
+DROP FUNCTION chob_cache.bump();
+DROP TABLE chob_cache.versions;
+DROP SCHEMA chob_cache;
+NOTIFY pgrst, 'reload schema';
+COMMIT;

@@ -16,7 +16,7 @@ export async function readPrivateDrama(client){
 }
 
 // Public RPC only. Never cache sessions, private preview, or account responses here.
-export function createPublicDramaReader({now=Date.now,ttl=60000,retryDelay=15000}={}){
+export function createPublicDramaReader({now=Date.now,ttl=60000,retryDelay=15000,request=fetch}={}){
  const entries=new WeakMap();
  async function read(client){
   if(!client)throw Error('剧集数据服务尚未配置');
@@ -24,7 +24,7 @@ export function createPublicDramaReader({now=Date.now,ttl=60000,retryDelay=15000
   if(entry.value&&now()-entry.at<ttl)return entry.value;
   if(entry.pending)return entry.pending;
   if(entry.error&&now()<entry.retryAt)throw entry.error;
-  entry.pending=Promise.resolve().then(()=>client.rpc('chob_drama_public_feed')).then(result=>{
+  entry.pending=Promise.resolve().then(()=>request(typeof location!=='undefined'&&location.hostname==='fonrhythm.github.io'?'https://chobcalendar.pages.dev/api/drama':'/api/drama',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(20000)}).then(async response=>response.ok?{data:await response.json()}:{error:{message:'剧集数据服务暂时不可用'}})).then(result=>{
    if(result.error)throw Error(result.error.message);
    if(!result.data||!Array.isArray(result.data.dramas)||!Array.isArray(result.data.changes))throw Error('剧集数据格式异常');
    entry.value=result.data;entry.at=now();entry.error=null;return result.data;

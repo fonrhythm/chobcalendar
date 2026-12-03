@@ -1,3 +1,4 @@
+import {sharedStub} from './sharedPublic.js';
 import {parseQuery,projectFeed} from './feedQuery.js';
 import { normalizeClientIp } from './clientIp.js';
 // The full feed stays on the server; every response is bounded and projected.
@@ -46,14 +47,14 @@ export default {
     try {
       // Cache only the identical public feed, after checking the IP limiter.
       // Never cache account data, incoming headers, or failed upstream responses.
-      const cache = typeof caches !== 'undefined' ? caches.default : null;
+      const cache = !env.SHARED_PUBLIC && typeof caches !== 'undefined' ? caches.default : null;
       const cacheUrl = new URL('/__public_feed_cache_v1', request.url);
       cacheUrl.searchParams.set('project', env.SUPABASE_URL);
       const cacheKey = new Request(cacheUrl, {method:'GET'});
       if (cache) {
         try { const hit=await cache.match(cacheKey); if(hit) return reply(projectFeed(await hit.json(),query),200); } catch {}
       }
-      const upstream = await fetch(env.SUPABASE_URL.replace(/\/$/,'') + '/rest/v1/rpc/chob_public_feed', {
+      const upstream = env.SHARED_PUBLIC ? await sharedStub(env,'feed').fetch(new Request('https://internal/feed',{method:'POST'})) : await fetch(env.SUPABASE_URL.replace(/\/$/,'') + '/rest/v1/rpc/chob_public_feed', {
         method:'POST', headers:{'Content-Type':'application/json',apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:'Bearer '+env.SUPABASE_SERVICE_ROLE_KEY},
         body:'{}', signal:AbortSignal.timeout(15000), redirect:'manual'
       });
