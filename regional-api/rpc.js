@@ -1,13 +1,21 @@
 import https from 'node:https';
-import {Readable} from 'node:stream';
 // Public bridge only: retain TLS verification and avoid the IPv6 connection path.
 const publicAgent=new https.Agent({keepAlive:true,maxSockets:4,maxFreeSockets:2,timeout:60000});
-function publicRequest(url,options){return new Promise((resolve,reject)=>{
- const req=https.request(url,{method:options.method,headers:options.headers,signal:options.signal,family:4,agent:publicAgent},res=>{
-  const headers=new Headers();for(const [key,value]of Object.entries(res.headers))if(value!==undefined)headers.set(key,Array.isArray(value)?value.join(', '):value);
-  if(res.statusCode===204){res.resume();resolve(new Response(null,{status:204,headers}));}
-  else resolve(new Response(Readable.toWeb(res),{status:res.statusCode,headers}));
- });req.on('error',reject);req.end(options.body);
+function requestOnce(url,options){return new Promise((resolve,reject)=>{
+ let timer;
+ const req=https.request(url,{method:options.method,headers:options.headers,signal:options.signal,family:4,rejectUnauthorized:true,agent:publicAgent},res=>{
+  clearTimeout(timer);const headers=new Headers();for(const [key,value]of Object.entries(res.headers))if(value!==undefined)headers.set(key,Array.isArray(value)?value.join(', '):value);
+  let size=0;const chunks=[];res.on('data',chunk=>{size+=chunk.length;if(size>16777216){req.destroy(Object.assign(Error('response_too_large'),{noRetry:true}));return;}chunks.push(chunk);});
+  res.on('error',reject);res.on('aborted',()=>reject(Object.assign(Error('upstream_closed'),{code:'ECONNRESET'})));
+  res.on('end',()=>resolve(new Response(res.statusCode===204?null:Buffer.concat(chunks),{status:res.statusCode,headers})));
+ });timer=setTimeout(()=>req.destroy(Object.assign(Error('public_connection_timeout'),{code:'ETIMEDOUT'})),4000);
+ req.on('socket',socket=>{if(!socket.connecting&&socket.authorized)clearTimeout(timer);else socket.once('secureConnect',()=>clearTimeout(timer));});
+ req.on('error',error=>{clearTimeout(timer);reject(error)});req.end(options.body);
+});}
+function publicRequest(url,options){return requestOnce(url,options).catch(error=>{
+ // One fixed, retained deployment of the same authenticated Pages bridge; never retry HTTP permission failures.
+ if(error.noRetry||new URL(url).hostname!=='chobcalendar.pages.dev'||options.signal?.aborted)throw error;
+ const fallback=new URL(url);fallback.hostname='22c89f27.chobcalendar.pages.dev';return requestOnce(fallback,options);
 });}
 import {category} from './network.js';
 export function rpcReader(env,request=fetch){
