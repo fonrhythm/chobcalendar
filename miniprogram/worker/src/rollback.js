@@ -5,6 +5,11 @@ import {sharedStub} from './sharedPublic.js';
 export * from './legacy/index.js';
 export {SharedPublic} from './sharedPublic.js';
 export class CalendarFeed extends LegacyCalendarFeed {
+ getShared(kind,authorization,tag){
+  if(!['feed','drama'].includes(kind)||typeof this.env.SHARED_CACHE_TOKEN!=='string'||this.env.SHARED_CACHE_TOKEN.length<32||authorization!=='Bearer '+this.env.SHARED_CACHE_TOKEN)return new Response(null,{status:401});
+  return sharedStub(this.env,kind).fetch(new Request('https://internal/'+kind,{method:'POST',headers:typeof tag==='string'&&tag.length<=128?{'X-Public-If-None-Match':tag}:{}}));
+ }
+
  getFeed(rawBody,ip){return super.getFeed(rawBody,ip);}
  getDrama(){return sharedStub(this.env,'drama').fetch(new Request('https://internal/drama',{method:'POST'}));}
 }
