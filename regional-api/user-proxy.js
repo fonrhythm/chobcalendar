@@ -8,8 +8,8 @@ export function userTarget(path,method){
   if(tables.has(url.pathname.slice('/rest/v1/'.length))&&url.pathname.startsWith('/rest/v1/')){
    if([...url.searchParams.keys()].some(k=>!['select','id','user_id','owner_id','status','order','limit','offset'].includes(k)))throw Error('query_not_allowed');
    const select=url.searchParams.get('select');if(!select||/[!*():]/.test(select)||select.length>250)throw Error('projection_not_allowed');
-   if(!url.searchParams.has('limit'))url.searchParams.set('limit','100');
-   if(!/^\d{1,3}$/.test(url.searchParams.get('limit'))||Number(url.searchParams.get('limit'))>100)throw Error('limit_not_allowed');
+   if(!url.searchParams.has('limit'))url.searchParams.set('limit','1000');
+   if(!/^\d{1,4}$/.test(url.searchParams.get('limit'))||Number(url.searchParams.get('limit'))>1000)throw Error('limit_not_allowed');
    return url.pathname+url.search;
   }
   if(path==='/auth/v1/user')return path;

@@ -8,10 +8,12 @@ import {userProxy} from './user-proxy.js';
 import legacyAuth from './legacy-auth.js';
 import {SnapshotStore} from './snapshot-store.js';
 import {mediaReader} from './media.js';
+import {clientGateway} from './client-gateway.js';
 const hash=s=>createHash('sha256').update(s).digest();
 const matches=(actual,expected)=>typeof expected==='string'&&expected.length>=32&&timingSafeEqual(hash(String(actual||'')),hash(expected));
 export function createServer(env=process.env,request=fetch,log=console.log){
- const reader=publicReader(rpcReader(env,request),{snapshotStore:env.PUBLIC_CACHE_DIR?new SnapshotStore(env.PUBLIC_CACHE_DIR):null});let count=0,until=Date.now()+60000,inflight=0,publicCount=0,publicUntil=Date.now()+60000;
+ const readRpc=rpcReader(env,request);const gateway=clientGateway(env,readRpc,request===fetch?undefined:request);
+ const reader=publicReader(readRpc,{snapshotStore:env.PUBLIC_CACHE_DIR?new SnapshotStore(env.PUBLIC_CACHE_DIR):null});let count=0,until=Date.now()+60000,inflight=0,publicCount=0,publicUntil=Date.now()+60000;
  const image=mediaReader(reader,request);
  const server=http.createServer(async(req,res)=>{
   const routingUrl=new URL(req.url,'http://localhost');routingUrl.searchParams.delete('__migration');req.url=routingUrl.pathname+routingUrl.search;
@@ -19,15 +21,16 @@ export function createServer(env=process.env,request=fetch,log=console.log){
   const send=(status,body,cache)=>{if(finished)return;finished=true;res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Request-Id':id,...(cache?{'X-Cache-State':cache}:{}),...(status===429?{'Retry-After':'60'}:{})});res.end(Buffer.isBuffer(body)?body:JSON.stringify(body));req.resume();log(JSON.stringify({event:'complete',requestId:id,status,elapsedMs:Math.round(performance.now()-start),cache}));};
   if(req.url==='/health'&&req.method==='GET')return send(200,{ok:true,stage:'7-local-candidate'});
   const kind=({'/feed':'feed','/drama':'drama','/announcements':'announcements','/catalog':'catalog'})[req.url];
-  const admin=req.url==='/cache/invalidate';const supplied=admin?req.headers.authorization?.replace(/^Bearer /,''):req.headers['x-test-token']||req.headers.authorization?.replace(/^Bearer /,'');
-  if(!kind&&!matches(supplied,admin?env.CACHE_INVALIDATION_TOKEN:env.TEST_TOKEN))return send(401,{error:'unauthorized'});
-  if(kind){if(Date.now()>publicUntil){publicCount=0;publicUntil=Date.now()+60000;}if(++publicCount>600)return send(429,{error:'public_rate_limit'});}else{if(Date.now()>until){count=0;until=Date.now()+60000;}if(++count>30)return send(429,{error:'test_rate_limit'});}
+  const client=req.url==='/client';const admin=req.url==='/cache/invalidate';const supplied=admin?req.headers.authorization?.replace(/^Bearer /,''):req.headers['x-test-token']||req.headers.authorization?.replace(/^Bearer /,'');
+  if(!kind&&!client&&!matches(supplied,admin?env.CACHE_INVALIDATION_TOKEN:env.TEST_TOKEN))return send(401,{error:'unauthorized'});
+  if(kind||client){if(Date.now()>publicUntil){publicCount=0;publicUntil=Date.now()+60000;}if(++publicCount>600)return send(429,{error:'public_rate_limit'});}else{if(Date.now()>until){count=0;until=Date.now()+60000;}if(++count>30)return send(429,{error:'test_rate_limit'});}
   if(inflight>=8)return send(429,{error:'test_concurrency_limit'});
   if(admin){if(req.method!=='POST')return send(405,{error:'method_not_allowed'});try{await reader.invalidate();return send(200,{ok:true,scope:'instance_only'});}catch{return send(503,{error:'cache_invalidation_failed'});}}
   if(env.ENABLE_INTEGRATION!=='true')return send(503,{error:'integration_disabled'});
 
   inflight++;
   try{
+   if(client){if(req.method!=='POST')return send(405,{error:'method_not_allowed'});const result=await gateway(await readJson(req,32768));return send(result.status,result.body);}
    if(req.url==='/media/image'){if(req.method!=='POST')return send(405,{error:'method_not_allowed'});const result=await image(await readJson(req,2048));return send(200,result);}
    if(kind){if(req.method!=='POST')return send(405,{error:'method_not_allowed'});const args=await readJson(req,2048);const result=await reader.read(kind,args);return send(200,result.data,result.cache);}
    if(req.url.startsWith('/rest/v1/')||req.url.startsWith('/auth/v1/')){

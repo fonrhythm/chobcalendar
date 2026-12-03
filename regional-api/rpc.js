@@ -1,7 +1,7 @@
 import https from 'node:https';
 // Public bridge only: retain TLS verification and avoid the IPv6 connection path.
 const publicAgent=new https.Agent({keepAlive:true,maxSockets:4,maxFreeSockets:2,timeout:60000});
-function requestOnce(url,options){return new Promise((resolve,reject)=>{
+export function requestOnce(url,options){return new Promise((resolve,reject)=>{
  let timer;
  const req=https.request(url,{method:options.method,headers:options.headers,signal:options.signal,family:4,rejectUnauthorized:true,agent:publicAgent},res=>{
   clearTimeout(timer);const headers=new Headers();for(const [key,value]of Object.entries(res.headers))if(value!==undefined)headers.set(key,Array.isArray(value)?value.join(', '):value);
