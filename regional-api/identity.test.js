@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {createHmac} from 'node:crypto';import {identityEmail} from './legacy-auth.js';
+test('original HMAC identity mapping retains deterministic UUID lookup input',async()=>{const env={IDENTITY_HMAC_SECRET:'synthetic-secret',WECHAT_APP_ID:'synthetic-app'};const expected='wx-'+createHmac('sha256',env.IDENTITY_HMAC_SECRET).update(env.WECHAT_APP_ID+':synthetic-openid').digest('hex')+'@wechat.chob.invalid';assert.equal(await identityEmail(env,'synthetic-openid'),expected);});

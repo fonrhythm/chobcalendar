@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {PublicCache} from './cache.js';
+test('failure recovers; hard expiry fails closed',async()=>{let now=0;const c=new PublicCache({now:()=>now});await c.read('feed',async()=>1);now=200000;assert.equal((await c.read('feed',async()=>{throw Error('offline')})).state,'stale_if_error');assert.equal((await c.read('feed',async()=>2)).value,1);now+=15001;assert.equal((await c.read('feed',async()=>2)).value,2);now=600000;await assert.rejects(c.read('feed',async()=>{throw Error('offline')}));});
+test('invalidation separates new flights and prevents old results repopulating',async()=>{const c=new PublicCache();let release;const old=c.read('feed',()=>new Promise(r=>release=r));await new Promise(r=>setImmediate(r));await c.invalidate();await c.read('feed',async()=>2);release(1);await old;assert.equal((await c.read('feed',async()=>3)).value,2);});
+
