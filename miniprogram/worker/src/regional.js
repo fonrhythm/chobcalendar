@@ -9,7 +9,7 @@ export async function regional(env,ctx,peer,input,ip,legacy,request=fetch){
   return legacy.fetch(new Request('https://regional.internal'+input.path,{method:'POST',headers:{'content-type':'application/json','CF-Connecting-IP':ip||'unknown',...(input.authorization?{Authorization:input.authorization}:{})},body:input.body}),env,ctx);
  }
  if(input.service!=='image')return new Response(null,{status:400});
- const target=imageTarget(input.url);for(let attempt=0;attempt<(target.hostname==='pbs.twimg.com'?2:1);attempt++){if(attempt)target.searchParams.set('name','small');stage='fetch';const response=await request(target,{redirect:'manual',headers:{Accept:'image/jpeg,image/png,image/webp'},signal:AbortSignal.timeout(15000)});
+ if(input.size&&!['thumb','full'].includes(input.size))return new Response(null,{status:400});const target=imageTarget(input.url);if(input.size==='thumb'&&target.hostname==='pbs.twimg.com')target.searchParams.set('name','small');for(let attempt=0;attempt<(target.hostname==='pbs.twimg.com'&&input.size!=='thumb'?2:1);attempt++){if(attempt)target.searchParams.set('name','small');stage='fetch';const response=await request(target,{redirect:'manual',headers:{Accept:'image/jpeg,image/png,image/webp'},signal:AbortSignal.timeout(15000)});
  if(!response.ok){await response.body?.cancel();return Response.json({error:'image_upstream_http'},{status:502});}
  stage='body';const chunks=[];let size=0,overflow=false;for await(const c of response.body){size+=c.length;if(size>700000){overflow=true;break;}chunks.push(c);}
  if(overflow)continue;const bytes=new Uint8Array(size);let pos=0;for(const c of chunks){bytes.set(c,pos);pos+=c.length;}

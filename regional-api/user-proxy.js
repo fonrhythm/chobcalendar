@@ -24,6 +24,6 @@ export async function userProxy({path,method,body,authorization},env,request=fet
  if(!refresh&&(!authorization?.startsWith('Bearer ')||authorization.length>8192))throw Error('user_auth_required');
  if(refresh&&(!body||Object.keys(body).length!==1||typeof body.refresh_token!=='string'||body.refresh_token.length>8192))throw Error('invalid_refresh');
  const response=await request(project+target,{method,headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json',...(!refresh?{Authorization:authorization}:{})},...(method==='POST'?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(15000)});
- let size=0,chunks=[];for await(const chunk of response.body){size+=chunk.length;if(size>1048576)throw Error('user_response_too_large');chunks.push(chunk);}
+ let size=0,chunks=[];for await(const chunk of response.body||[]){size+=chunk.length;if(size>1048576)throw Error('user_response_too_large');chunks.push(chunk);}
  return {status:response.status,body:Buffer.concat(chunks),contentType:'application/json'};
 }

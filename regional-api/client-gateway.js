@@ -9,11 +9,11 @@ export function clientGateway(env,readRpc,request=requestOnce){
  if(!input||typeof input!=='object')throw Error('invalid_client_request');
  if(input.service==='image'){
   if(typeof input.url!=='string'||input.url.length>2048||!input.url.startsWith('https://'))throw Error('invalid_image_request');
-  const result=await cache.read(input.url,async()=>{
+  const size=input.size||'full';if(!['thumb','full'].includes(size))throw Error('invalid_image_request');const result=await cache.read(size+':'+input.url,async()=>{
    // Only URLs actually contained in anonymous public snapshots may be fetched.
    const contains=(data)=>{const todo=[data];let visited=0;while(todo.length&&visited++<100000){const x=todo.pop();if(x===input.url)return true;if(x&&typeof x==='object')todo.push(...Object.values(x));}return false;};
    let found=contains(await readRpc('chob_public_feed'));if(!found)found=contains(await readRpc('chob_drama_public_feed'));if(!found)throw Error('public_image_not_found');
-   const r=await bridge({service:'image',url:input.url});if(!r.ok){await r.body?.cancel();throw Error('image_upstream_unavailable');}
+   const r=await bridge({service:'image',url:input.url,size});if(!r.ok){await r.body?.cancel();throw Error('image_upstream_unavailable');}
    const type=r.headers.get('content-type');if(!['image/jpeg','image/png','image/webp'].includes(type))throw Error('invalid_image_format');const bytes=Buffer.from(await r.arrayBuffer());if(bytes.length>700000)throw Error('image_too_large');return {mime:type,base64:bytes.toString('base64')};
   },{ttl:300000,swr:0,sie:0});return {status:200,body:Buffer.from(JSON.stringify(result.value))};
  }
