@@ -1,3 +1,4 @@
+import {ticketEventIds} from '../utils/ticketPriority.js';
 import {matchesScheduleRegion} from '../utils/scheduleRegion.js';
 import { matchesArtistTypes, normalizeSearch } from '../utils/artistFilters';
 import { compareDisplayOrder } from '../utils/displayOrder';
@@ -92,8 +93,10 @@ export const useEventsStore = defineStore('events', () => {
       );
     }),
   );
+  const ticketIds = computed(()=>ticketEventIds(records.value));
+  const orderEvents=(a,b)=>compareDisplayOrder(a,b,ticketIds.value);
   const events = computed(() =>
-      filtered.value.filter((r) => r.kind === 'event').sort(compareDisplayOrder),
+      filtered.value.filter((r) => r.kind === 'event').sort(orderEvents),
     ),
     tasks = computed(() => filtered.value.filter((r) => r.kind === 'task' && isPending(r)));
   const monthEvents = computed(() =>
@@ -102,7 +105,7 @@ export const useEventsStore = defineStore('events', () => {
   function onDate(day, kind = 'event') {
     return (kind === 'task' ? tasks.value : events.value)
       .filter((r) => occursOn(r, day))
-      .sort(compareDisplayOrder);
+      .sort(orderEvents);
   }
   async function toggleFavorite(id) {
     const before = [...favorites.value];
