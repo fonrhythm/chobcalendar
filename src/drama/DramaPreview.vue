@@ -33,7 +33,7 @@ const correctionPicker=ref(false),correctionId=ref('');
 function chooseCorrection(){const d=drama(correctionId.value);if(!d)return;open(d);correctionPicker.value=false;correctionOpen.value=true;correctionNotice.value='';}
 const submissionOpen=ref(false),correctionOpen=ref(false),correctionText=ref(''),correctionNotice=ref('');
 const correctionBusy=ref(false);let correctionRequest=crypto.randomUUID();
-async function saveCorrection(){if(correctionBusy.value||!correctionText.value.trim())return;correctionBusy.value=true;try{await createDramaIntake(call)({id:correctionRequest,kind:'correction',seriesId:selected.value.drama.id,payload:{message:correctionText.value.trim()}});correctionNotice.value='已提交剧集纠错审核。';correctionText.value='';correctionRequest=crypto.randomUUID();}catch(e){correctionNotice.value=e.message;}finally{correctionBusy.value=false;}}
+async function saveCorrection(){if(correctionBusy.value||!correctionText.value.trim())return;correctionBusy.value=true;try{await createDramaIntake(call,()=>account.user)({id:correctionRequest,kind:'correction',seriesId:selected.value.drama.id,payload:{message:correctionText.value.trim()}});correctionNotice.value='已提交剧集纠错审核。';correctionText.value='';correctionRequest=crypto.randomUUID();}catch(e){correctionNotice.value=e.message;if(e.code==='LOGIN_REQUIRED')emit('login');}finally{correctionBusy.value=false;}}
 const key='chob-drama-private-v1';
 let saved;try{saved=JSON.parse(localStorage.getItem(key));}catch{}
 const props=defineProps({embedded:Boolean,publicMode:Boolean,focusDramaId:String,scheduleArtists:{type:Array,default:()=>[]},loadSnapshot:{type:Function,default:null}});
@@ -52,7 +52,7 @@ const tab=ref('calendar'),month=ref(platformToday().slice(0,7)),search=ref(''),s
 
 const posterHeight=ref(320),castOverflow=ref(false);let posterObserver,castObserver;
 watch(()=>selected.value,async()=>{posterObserver?.disconnect();castObserver?.disconnect();castOverflow.value=false;posterHeight.value=320;await nextTick();const image=document.querySelector('.drama-detail-modal .drama-main-image');if(image){posterObserver=new ResizeObserver(entries=>{const h=entries[0]?.contentRect.height;if(h>0)posterHeight.value=h;});posterObserver.observe(image);}const list=document.querySelector('.drama-detail-modal .folio-cast-list');if(list){castObserver=new ResizeObserver(()=>castOverflow.value=list.scrollHeight>list.clientHeight+1);castObserver.observe(list);}},{flush:'post'});onBeforeUnmount(()=>{posterObserver?.disconnect();castObserver?.disconnect();});
-const emit=defineEmits(['schedule','focused','tutorial','about']);
+const emit=defineEmits(['schedule','focused','tutorial','about','login']);
 watch(()=>db.value.dramas,()=>{if(!selected.value)return;const updated=db.value.dramas.find(d=>d.id===selected.value.drama.id);if(!updated){selected.value=null;correctionOpen.value=false;return;}selected.value={...selected.value,drama:updated};});
 watch([()=>props.focusDramaId,()=>db.value.dramas],()=>{if(props.focusDramaId){const d=db.value.dramas.find(d=>d.id===props.focusDramaId);if(d){open(d);emit('focused');}}});
 const selectedCalendarDate=ref(new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Bangkok'}));
