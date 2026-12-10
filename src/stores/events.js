@@ -1,3 +1,4 @@
+import {eventSearchScore} from '../utils/eventSearch.js';
 import {ticketEventIds} from '../utils/ticketPriority.js';
 import {matchesScheduleRegion} from '../utils/scheduleRegion.js';
 import { matchesArtistTypes, normalizeSearch } from '../utils/artistFilters';
@@ -87,14 +88,12 @@ export const useEventsStore = defineStore('events', () => {
               a.member_ids.every((id) => r.artist_ids?.includes(id)),
           ) ||
           favoriteArtists.value.includes('name:' + r.name)) &&
-        (!q ||
-          normalizeSearch([r.name, r.activity, r.venue, r.city, r.company, r.note].join(' '))
-            .includes(q))
+        (!q || eventSearchScore(r,artistCatalog.value,q)>=0)
       );
     }),
   );
   const ticketIds = computed(()=>ticketEventIds(records.value));
-  const orderEvents=(a,b)=>compareDisplayOrder(a,b,ticketIds.value);
+  const orderEvents=(a,b)=>(view.query.trim()?eventSearchScore(a,artistCatalog.value,view.query)-eventSearchScore(b,artistCatalog.value,view.query):0)||compareDisplayOrder(a,b,ticketIds.value);
   const events = computed(() =>
       filtered.value.filter((r) => r.kind === 'event').sort(orderEvents),
     ),
