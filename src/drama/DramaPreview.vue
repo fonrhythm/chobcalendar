@@ -2,6 +2,7 @@
 import SocialFooter from "../components/SocialFooter.vue";
 import Icon from "../components/Icon.vue";
 import {dramaWeekdays} from './i18n.js';
+import {calendarCards} from './calendarCards.js';
 import {useDramaI18n} from './useDramaI18n.js';
 const {language,tr}=useDramaI18n();
 import {useAccountStore} from '../stores/account';import {useEventsStore} from '../stores/events';
@@ -75,7 +76,7 @@ const sort=ref('date');const libraryStats=computed(()=>onAirStatistics(db.value.
 watch(sort,()=>libraryPage.value=1);
 const filtered=computed(()=>db.value.dramas.filter(matchesFilters).filter(d=>dramaMatchesSearch(d,search.value)));
 watch(libraryPages,()=>libraryPage.value=clampLibraryPage(libraryPage.value,sorted.value.length,libraryPageSize.value));
-const slots=computed(()=>{const out=[];for(const d of filtered.value)for(const r of d.rules){let rows=generateSchedule(d,r);for(const c of db.value.changes.filter(c=>c.original.dramaId===d.id&&c.original.ruleId===r.id)){rows=rows.map(s=>s.id===c.original.id?c.original:s);rows.push(c.replacement);}if(matchesFilters(d)&&(!broadcastFilter.value.length||broadcastFilter.value.includes(['播出中','待播','已完播'].includes(status(d))?status(d):'未定档'))&&(!productionFilter.value.length||productionFilter.value.includes(d.production)))out.push(...rows);}return sortCalendarSlots(out,db.value.dramas);});
+const slots=computed(()=>{const out=[];for(const d of filtered.value)for(const r of d.rules){let rows=generateSchedule(d,r);for(const c of db.value.changes.filter(c=>c.original.dramaId===d.id&&c.original.ruleId===r.id)){rows=rows.map(s=>s.id===c.original.id?c.original:s);rows.push(c.replacement);}if(matchesFilters(d)&&(!broadcastFilter.value.length||broadcastFilter.value.includes(['播出中','待播','已完播'].includes(status(d))?status(d):'未定档'))&&(!productionFilter.value.length||productionFilter.value.includes(d.production)))out.push(...rows);}return calendarCards(sortCalendarSlots(out,db.value.dramas));});
 const days=computed(()=>{if(!month.value)return [];if(calendarMode.value==='week'){const start=new Date((weekAnchor.value||month.value+'-01')+'T00:00:00Z');start.setUTCDate(start.getUTCDate()-start.getUTCDay());return Array.from({length:7},(_,i)=>new Date(+start+i*86400000).toISOString().slice(0,10));}const start=new Date(month.value+'-01T00:00:00Z');const count=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+1,0)).getUTCDate();return [...Array(start.getUTCDay()).fill(null),...Array.from({length:count},(_,i)=>`${month.value}-${String(i+1).padStart(2,'0')}`)];});
 const notices=computed(()=>selected.value?.slot?announcementsForEpisode(db.value.changes.map(c=>c.announcement),selected.value.drama.id,selected.value.slot.episode):db.value.changes.filter(c=>c.announcement.dramaId===selected.value?.drama.id).map(c=>c.announcement));
 function drama(id){return db.value.dramas.find(d=>d.id===id);}
