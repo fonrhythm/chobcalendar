@@ -1,0 +1,3 @@
+function addDates(existing,date,week=false){const start=new Date(date+'T00:00:00Z');if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(+start)||start.toISOString().slice(0,10)!==date)throw Error('请选择有效日期');if(week)start.setUTCDate(start.getUTCDate()-((start.getUTCDay()+6)%7));const days=Array.from({length:week?7:1},(_,i)=>new Date(+start+i*86400000).toISOString().slice(0,10));const result=[...new Set([...existing,...days])].sort();if(result.length>366)throw Error('一次最多选择366个停播日期');return result;}
+function proposalMessage(content,dates){return [content.trim(),dates.length?'停播日期建议：'+dates.join('、')+'。停播不消耗集数，后续集数顺延至下一个固定播出日；请审核适用平台及来源。':''].filter(Boolean).join('\n');}
+export {addDates,proposalMessage};
