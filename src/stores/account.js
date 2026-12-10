@@ -9,7 +9,7 @@ export const useAccountStore = defineStore('account', () => {
     bio = ref(''), corrections = ref([]),
     tags = ref({}),
     messages = ref([]),
-    submissions = ref([]),
+    submissions = ref([]),dramaSubmissions=ref([]),dramaHistoryError=ref(''),
     error = ref(''),
     ready = ref(false),
     busy = ref(false);
@@ -27,7 +27,7 @@ export const useAccountStore = defineStore('account', () => {
     user.value = session?.user || null;
     profile.value = null;
     messages.value = [];
-    submissions.value = [];
+    submissions.value = [];dramaSubmissions.value=[];dramaHistoryError.value='';
     error.value = '';
     nickname.value = ''; bio.value=''; corrections.value=[];
     tags.value = {};
@@ -132,6 +132,7 @@ export const useAccountStore = defineStore('account', () => {
       },
     });
   }
+  async function refreshDramaSubmissions(){const uid=user.value?.id,seq=sequence;if(!uid){dramaSubmissions.value=[];return;}try{const result=await supabase.from('drama_submissions').select('id,kind,payload,status,reply,created_at,resolved_at').eq('owner_id',uid).order('created_at',{ascending:false}).limit(100);if(user.value?.id!==uid||seq!==sequence)return;if(result.error){dramaHistoryError.value=result.error.message;return;}dramaHistoryError.value='';dramaSubmissions.value=result.data||[];}catch(e){if(user.value?.id===uid&&seq===sequence)dramaHistoryError.value=e.message||'剧集处理记录暂时无法加载';}}
   async function refresh() {
     const { data } = await supabase.auth.getSession();
     await load(data.session);
@@ -142,7 +143,7 @@ export const useAccountStore = defineStore('account', () => {
     nickname, bio, corrections, loginGoogle, resendVerification,
     tags,
     messages,
-    submissions,
+    submissions,dramaSubmissions,dramaHistoryError,refreshDramaSubmissions,
     error,
     ready,
     busy,

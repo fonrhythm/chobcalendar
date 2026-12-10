@@ -1,0 +1,22 @@
+/* Explicit paired colors cover teleported drama forms and nested search controls. */
+html[data-theme] .drama-submission-overlay{--drama-form-bg:#fff;--drama-field-bg:#f8fafc;--drama-field-ink:#263445;--drama-field-muted:#586779;--drama-field-line:#9baabb;--drama-field-focus:#416c9f;color:var(--drama-field-ink)}
+html[data-theme='dark'] .drama-submission-overlay{--drama-form-bg:#202631;--drama-field-bg:#171d27;--drama-field-ink:#e6ebf3;--drama-field-muted:#b0bfd0;--drama-field-line:#64758b;--drama-field-focus:#93baff}
+html[data-theme] .drama-submission-overlay .dialog.editor,html[data-theme] .drama-submission-overlay .editor .panel,html[data-theme] .drama-submission-overlay .editor .form-actions{background:var(--drama-form-bg);color:var(--drama-field-ink);border-color:var(--drama-field-line)}
+html[data-theme] .drama-submission-overlay .dialog.editor :is(input,textarea,select),html[data-theme] .drama-submission-overlay .cast-search :is(ul,li>button,.selected-artist){background:var(--drama-field-bg);color:var(--drama-field-ink);border-color:var(--drama-field-line);caret-color:var(--drama-field-ink)}
+html[data-theme] .drama-submission-overlay .editor :is(input,textarea)::placeholder{color:var(--drama-field-muted);opacity:1}
+html[data-theme] .drama-submission-overlay .editor :is(.muted,small,.empty){color:var(--drama-field-muted)}
+html[data-theme] .drama-submission-overlay .editor button:not(.primary){background:var(--drama-field-bg);color:var(--drama-field-ink);border-color:var(--drama-field-line)}
+html[data-theme] .drama-submission-overlay .editor :is(input,textarea,select,button):focus-visible{outline:2px solid var(--drama-field-focus);outline-offset:3px}
+html[data-theme] .drama-submission-overlay .editor :disabled{opacity:.65;cursor:not-allowed}
+html[data-theme='dark'] :is(.drama-detail-modal .drama-detail,.drama-detail-modal .modal-header,.drama-day-modal,.drama-correction-form){background:#202631;color:#e6ebf3}
+html[data-theme='dark'] :is(.drama-detail-modal .folio-titles p,.drama-detail-modal .folio-facts small,.drama-detail-modal .folio-cast-row span,.drama-correction-form p){color:#b0bfd0}
+html[data-theme='dark'] .drama-correction-form :is(input,textarea,select){background:#171d27;color:#e6ebf3;border-color:#64758b}
+html[data-theme='dark'] .drama-detail-modal :is(.source-pill,.announcement){background:#293545;color:#e6ebf3;border-color:#64758b}
+html[data-theme='dark'] .drama-detail-modal :is(.poster-placeholder,.poster){background:#293545;color:#b0bfd0}
+html[data-theme='dark'] :is(input,textarea)::placeholder{color:#aab6c7;opacity:1}
+html[data-theme='dark'] :is(button,a,input,textarea,select):focus-visible{outline:2px solid #93baff;outline-offset:3px}
+html[data-theme='dark'] .filter-menu summary{color:var(--text)}
+html[data-theme] .day-capsule .capsule-type{background:transparent;color:inherit;border:1px solid currentColor}
+html[data-theme] .drama-submission-overlay .editor :is(.image-editor p,.image-editor label,.weekly-editor p){color:var(--drama-field-muted)}
+
+html[data-theme] .drama-submission-overlay .editor button.primary{background:#41658f;color:#fff;border-color:#41658f}html[data-theme] .drama-submission-overlay .editor button.primary:hover{background:#345477}html[data-theme='dark'] :is(.event-card.past,.day-capsule.past,.day-capsule.status-faded){opacity:.85}

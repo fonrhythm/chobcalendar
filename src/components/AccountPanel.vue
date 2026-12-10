@@ -14,6 +14,7 @@ const emit = defineEmits(['edit', 'open']),
   message = ref(''),
   working = ref(false),
   artistKind = ref('all');
+watch(()=>account.user?.id,()=>account.refreshDramaSubmissions(),{immediate:true});
 const artistQuery=ref('');
 watch(artistQuery,(q,old,onCleanup)=>{const timer=setTimeout(()=>data.searchArtists(q),350);onCleanup(()=>clearTimeout(timer))});
 const artists = computed(() =>
@@ -154,7 +155,8 @@ async function save() {
         </button>
       </div>
       <p class="muted">删除活动请联系管理员 @ChobCalendar。</p>
-      <h3>我的纠错</h3>
+<h3>我的剧集投稿与纠错</h3><button type="button" @click="account.refreshDramaSubmissions">刷新剧集处理结果</button><p v-if="account.dramaHistoryError" role="alert">{{account.dramaHistoryError}}</p><article v-for="row in account.dramaSubmissions" :key="row.id" class="message-card"><strong>{{row.payload.titleZh||row.payload.titleEn||row.payload.titleTh||(row.kind==='correction'?'剧集纠错':'剧集投稿')}}</strong><p v-if="row.kind==='correction'">{{row.payload.message}}</p><p>{{({pending:'待处理',approved:'已通过',rejected:'未采纳'})[row.status]||row.status}}</p><p v-if="row.reply">管理员回复：{{row.reply}}</p></article><p v-if="!account.dramaSubmissions.length&&!account.dramaHistoryError" class="muted">暂无剧集投稿或纠错记录</p>
+      <h3>我的活动纠错</h3>
       <article v-for="item in account.corrections" :key="item.id" class="message-card"><p>{{ item.content }}</p><p>{{ ({pending:'待处理',resolved:'已处理',rejected:'未采纳'})[item.status] || item.status }}</p><p v-if="item.reply">回复：{{ item.reply }}</p></article>
       <p v-if="!account.corrections.length" class="muted">暂无纠错记录</p>
       <h3>站内消息</h3>
