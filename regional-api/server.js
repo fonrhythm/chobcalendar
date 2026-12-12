@@ -18,8 +18,8 @@ export function createServer(env=process.env,request=fetch,log=console.log){
  const server=http.createServer(async(req,res)=>{
   const routingUrl=new URL(req.url,'http://localhost');routingUrl.searchParams.delete('__migration');req.url=routingUrl.pathname+routingUrl.search;
   const id=randomUUID(),start=performance.now();let finished=false;
-  const send=(status,body,cache)=>{if(finished)return;finished=true;res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Request-Id':id,...(cache?{'X-Cache-State':cache}:{}),...(status===429?{'Retry-After':'60'}:{})});res.end(Buffer.isBuffer(body)?body:JSON.stringify(body));req.resume();log(JSON.stringify({event:'complete',requestId:id,status,elapsedMs:Math.round(performance.now()-start),cache}));};
-  if(req.url==='/health'&&req.method==='GET')return send(200,{ok:true,stage:'7-local-candidate'});
+  const send=(status,body,cache)=>{if(finished)return;finished=true;res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Request-Id':id,'X-Process-Uptime-Ms':String(Math.round(process.uptime()*1000)),'Server-Timing':'app;dur='+Math.round(performance.now()-start),...(cache?{'X-Cache-State':cache}:{}),...(status===429?{'Retry-After':'60'}:{})});res.end(Buffer.isBuffer(body)?body:JSON.stringify(body));req.resume();log(JSON.stringify({event:'complete',requestId:id,status,elapsedMs:Math.round(performance.now()-start),cache,route:['/health','/feed','/drama','/catalog','/announcements','/client'].includes(req.url)?req.url:'other',processUptimeMs:Math.round(process.uptime()*1000),errorCode:!Buffer.isBuffer(body)&&typeof body?.error==='string'&&/^[a-z0-9_]{1,80}$/.test(body.error)?body.error:undefined}));};
+  if(req.url==='/health'&&req.method==='GET')return send(200,{ok:true,build:'20261212-network-metrics-v3'});
   const kind=({'/feed':'feed','/drama':'drama','/announcements':'announcements','/catalog':'catalog'})[req.url];
   const client=req.url==='/client';const admin=req.url==='/cache/invalidate';const supplied=admin?req.headers.authorization?.replace(/^Bearer /,''):req.headers['x-test-token']||req.headers.authorization?.replace(/^Bearer /,'');
   if(!kind&&!client&&!matches(supplied,admin?env.CACHE_INVALIDATION_TOKEN:env.TEST_TOKEN))return send(401,{error:'unauthorized'});
@@ -30,7 +30,7 @@ export function createServer(env=process.env,request=fetch,log=console.log){
 
   inflight++;
   try{
-   if(client){if(req.method!=='POST')return send(405,{error:'method_not_allowed'});const result=await gateway(await readJson(req,32768));return send(result.status,result.body);}
+   if(client){if(req.method!=='POST')return send(405,{error:'method_not_allowed'});const result=await gateway(await readJson(req,32768));return send(result.status,result.body,result.cache);}
    if(req.url==='/media/image'){if(req.method!=='POST')return send(405,{error:'method_not_allowed'});const result=await image(await readJson(req,2048));return send(200,result);}
    if(kind){if(req.method!=='POST')return send(405,{error:'method_not_allowed'});const args=await readJson(req,2048);const result=await reader.read(kind,args);return send(200,result.data,result.cache);}
    if(req.url.startsWith('/rest/v1/')||req.url.startsWith('/auth/v1/')){

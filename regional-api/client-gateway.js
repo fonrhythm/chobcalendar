@@ -1,3 +1,4 @@
+import {category} from './network.js';
 import {requestOnce} from './rpc.js';
 import {userProxy} from './user-proxy.js';
 import {PublicCache} from './cache.js';
@@ -18,9 +19,9 @@ export function clientGateway(env,readRpc,request=requestOnce){
   // Fixed X media paths identify the asset; other origins keep the original five-minute lifetime.
   const immutableX=/^https:\/\/pbs\.twimg\.com\/media\/[A-Za-z0-9_-]+(?:\.(?:jpg|jpeg|png|webp))?(?:\?|$)/.test(input.url);
   const result=await cache.read(size+':'+input.url,async()=>{
-   const r=await bridge({service:'image',url:input.url,size});if(!r.ok){await r.body?.cancel();throw Error('image_upstream_unavailable');}
+   let r;try{r=await bridge({service:'image',url:input.url,size});}catch(error){throw Object.assign(Error('image_bridge_unavailable'),{publicCode:'image_bridge_'+category(error)});}if(!r.ok){let error;try{error=await r.json();}catch{}const allowed={image_upstream_http:'image_origin_http_error',invalid_image_format:'image_origin_not_image',image_too_large:'image_too_large',regional_upstream_unavailable:'image_origin_unavailable'};throw Object.assign(Error('image_upstream_unavailable'),{publicCode:allowed[error?.error]||(r.status===401||r.status===403?'image_bridge_authorization_failed':'image_bridge_http_error')});}
    const type=r.headers.get('content-type');if(!['image/jpeg','image/png','image/webp'].includes(type))throw Error('invalid_image_format');const bytes=Buffer.from(await r.arrayBuffer());if(bytes.length>700000)throw Error('image_too_large');return {mime:type,base64:bytes.toString('base64')};
-  },{ttl:immutableX?6*3600000:300000,swr:0,sie:0});return {status:200,body:Buffer.from(JSON.stringify(result.value))};
+  },{ttl:immutableX?6*3600000:300000,swr:0,sie:0});return {status:200,body:Buffer.from(JSON.stringify(result.value)),cache:result.state};
  }
  if(!['GET','POST'].includes(input.method)||typeof input.path!=='string'||typeof input.authorization!=='string'||input.authorization.length>8192)throw Error('invalid_client_request');
  if(input.service==='supabase')return userProxy({path:input.path,method:input.method,body:input.body,authorization:input.authorization},env,request);
