@@ -10,7 +10,7 @@ export function prefersActivityTitle(event, catalog = []) {
 }
 
 export function eventDisplayName(event, catalog = []) {
-  if(event.cast_group?.title&&event.cast_group.artist_ids?.length){
+  if(event.cast_group?.title&&event.cast_group.artist_ids?.length&&event.prefer_activity_name!==true){
     const grouped=new Set(event.cast_group.artist_ids),remaining=(event.artist_ids||[]).filter(id=>!grouped.has(id));
     const names=remaining.map(id=>catalog.find(a=>a.id===id)?.name).filter(Boolean).join(' / ');
     const extra=remaining.length?eventArtistDisplayName({...event,artist_ids:remaining,artist_selections:(event.artist_selections||[]).filter(id=>!grouped.has(id)),name:names},catalog):'';
