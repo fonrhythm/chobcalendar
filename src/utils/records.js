@@ -99,6 +99,7 @@ export function normalizeRecord(raw, index = 0, source = 'sheet') {
       : undefined,
     artist_ids: Array.isArray(raw.artist_ids) ? raw.artist_ids : [],
     artist_names: Array.isArray(raw.artist_names) ? raw.artist_names : [],
+    cast_group: raw.cast_group&&typeof raw.cast_group.title==='string'&&Array.isArray(raw.cast_group.artist_ids)?{title:raw.cast_group.title,series_id:raw.cast_group.series_id,artist_ids:raw.cast_group.artist_ids}:null,
     participation_condition: String(raw.participation_condition || ''),
     spectator_status: ['allowed','not_allowed'].includes(raw.spectator_status || raw.field_states?.spectator_status) ? (raw.spectator_status || raw.field_states.spectator_status) : '',
     participation_label: String(raw.participation_label || ''),

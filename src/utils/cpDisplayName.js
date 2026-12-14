@@ -10,6 +10,13 @@ export function prefersActivityTitle(event, catalog = []) {
 }
 
 export function eventDisplayName(event, catalog = []) {
+  if(event.cast_group?.title&&event.cast_group.artist_ids?.length){
+    const grouped=new Set(event.cast_group.artist_ids),remaining=(event.artist_ids||[]).filter(id=>!grouped.has(id));
+    const names=remaining.map(id=>catalog.find(a=>a.id===id)?.name).filter(Boolean).join(' / ');
+    const extra=remaining.length?eventArtistDisplayName({...event,artist_ids:remaining,artist_selections:(event.artist_selections||[]).filter(id=>!grouped.has(id)),name:names},catalog):'';
+    return ['《'+event.cast_group.title+'》剧组演员',extra].filter(Boolean).join(' / ');
+  }
+
   const title = (event.event_title || event.activity || "").trim();
   return title && prefersActivityTitle(event, catalog) ? title : eventArtistDisplayName(event, catalog);
 }
