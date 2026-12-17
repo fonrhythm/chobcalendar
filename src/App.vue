@@ -1,4 +1,5 @@
 <script setup>
+import NoticeHub from './components/NoticeHub.vue';
 import SocialFooter from "./components/SocialFooter.vue";
 import {tourPreviewEvents,linkedSeriesForEvent} from './drama/tourLinks.js';
 import {dramaText} from './drama/i18n.js';
@@ -516,6 +517,7 @@ onBeforeUnmount(() => {
     <GuidedTour v-if="guideModule" :module="guideModule" :state="guideState" :manual="guideManual" @finish="completeGuide" @learn="learnGuide" @prepare="prepareGuide"/>
     <p v-if="guidePersistError" role="alert" class="guide-storage-notice">{{guidePersistError}} <button @click="guidePersistError=''">{{lang.t.close}}</button></p>
   </div>
+<NoticeHub @open="open"/>
 </template>
 
 <style scoped>

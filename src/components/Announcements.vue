@@ -1,5 +1,7 @@
 <script setup>
 import Icon from './Icon.vue';
+import {activeNotices,noticeSettings} from '../utils/noticePolicy';
+const openNotice=n=>window.dispatchEvent(new CustomEvent('chob-open-notice',{detail:{id:n.id}}));
 import { computed, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import { useEventsStore } from '../stores/events';
 import { safeUrl } from '../utils/records';
@@ -14,8 +16,9 @@ const props = defineProps({ ticker: Boolean }),
   linkRef = ref(null),
   textRef = ref(null),
   overflowPx = ref(0);
+const listed=computed(()=>activeNotices(data.announcements,'web').filter(n=>noticeSettings(n).list!==false));
 const tickerNotices = computed(() =>
-  activeTickerNotices(data.announcements, data.records, today.value),
+  activeTickerNotices(activeNotices(data.announcements,'web').filter(n=>noticeSettings(n).ticker!==false), data.records, today.value),
 );
 const current = computed(
   () =>
@@ -92,15 +95,15 @@ function xEmbed(url) {
       class="notice-scroll"
       :class="{ 'is-overflowing': overflowPx > 1 }"
       :style="{ '--notice-overflow': overflowPx + 'px', '--notice-duration': displayMs + 'ms' }"
-      :href="'#notice-' + current.id"
+      :href="'#notice-' + current.id" @click.prevent="openNotice(current)"
       ><span ref="textRef">{{ current.title }}</span></a
     >
   </div>
   <section v-else-if="!ticker" id="announcements" class="announcements">
     <h2>消息 / 公告</h2>
-    <p v-if="!data.announcements.length" class="muted">暂无变动公告</p>
+    <p v-if="!listed.length" class="muted">暂无变动公告</p>
     <article
-      v-for="n in data.announcements"
+      v-for="n in listed"
       :key="n.id"
       :id="'notice-' + n.id"
       class="message-card"
@@ -110,7 +113,7 @@ function xEmbed(url) {
         <div v-if="linkedEvent(n)?.activity" class="message-event">{{ linkedEvent(n).activity }}</div>
       </div>
       <p>{{ n.body }}</p>
-      <div class="message-links">
+      <div class="message-links"><button v-if="n.settings?.managed" class="notice-capsule" @click="openNotice(n)">查看公告</button>
         <button v-if="n.event_id" class="text-button" @click="open(n)">
           活动变动 →</button
         ><a
@@ -138,3 +141,5 @@ function xEmbed(url) {
     </article>
   </section>
 </template>
+
+<style scoped>.message-links :is(a,button){text-decoration:none!important;border:1px solid var(--border,#e6e2dc);border-radius:999px;padding:6px 14px;background:var(--surface,#fff);font-size:12px}.notice-scroll{text-decoration:none!important}</style>

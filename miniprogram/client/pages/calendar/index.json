@@ -1,1 +1,6 @@
-{"enablePullDownRefresh":true}
+{
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "notice-hub": "/components/notice-hub/index"
+  }
+}

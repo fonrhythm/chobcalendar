@@ -1,0 +1,1 @@
+<view class="notice-bar"><text class="notice-label">{{label}}：</text><view class="notice-window"><text class="notice-copy {{scrolling?'is-scrolling':''}}" style="--travel:-{{travel}}px;animation-duration:{{duration}}s">{{text}}</text></view></view>

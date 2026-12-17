@@ -1,0 +1,6 @@
+{
+  "usingComponents": {
+    "regional-image": "/components/regional-image/index",
+    "notice-hub": "/components/notice-hub/index"
+  }
+}
