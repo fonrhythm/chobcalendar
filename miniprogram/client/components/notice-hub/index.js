@@ -13,7 +13,6 @@ Component({properties:{bar:{type:Boolean,value:true}},data:{rows:[],ticker:null,
  openAll(){this.acknowledge();this.setData({list:true})},
  async fromList(){await this.refresh(true);const n=this.data.rows[0];if(n)this.select(n,true);else wx.showToast({title:'暂无可展示公告',icon:'none'})},
  fromTicker(){if(this.data.ticker)this.select(this.data.ticker,true)},choose(e){const n=this.data.rows.find(n=>n.id===e.currentTarget.dataset.id);if(n)this.select(n,true)},
- switchNotice(e){const n=this.data.rows[Number(e.detail.value)];if(n)this.select(n,true)},
  source(e){const url=policy.safeNoticeUrl(e.currentTarget.dataset.url);if(url)wx.setClipboardData({data:url})},
  event(e){const id=e.currentTarget.dataset.id;if(/^[0-9a-f-]{36}$/i.test(id)){this.close();wx.navigateTo({url:'/pages/detail/index?id='+encodeURIComponent('supabase:'+id)})}},
  preview(e){const url=e.currentTarget.dataset.url,files=this.data.locals.map(x=>x.file);const current=this.data.locals.find(x=>x.url===url)?.file;if(current)wx.previewImage({urls:files,current})},noop(){}
