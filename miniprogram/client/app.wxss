@@ -15,3 +15,5 @@ page{background:#faf9f7;color:var(--ui-ink);font-family:'PingFang SC',system-ui,
 input,textarea,picker{color:var(--ui-ink);background:var(--ui-surface);border-color:var(--ui-line)}
 @media(prefers-color-scheme:dark){page{background:var(--ui-surface)}button{background:var(--ui-soft);color:var(--ui-ink)}button[disabled]{color:var(--ui-muted);background:var(--ui-soft)}.card,.day{border-color:var(--ui-line)}.error{color:#ffb1aa}.review,.context,.hint,.success{background:var(--ui-soft);color:var(--ui-ink)}}
 @media(prefers-color-scheme:dark){button.active{background:var(--ui-ink);color:var(--ui-surface)}.day.selected{background:var(--ui-soft)}}
+
+.event-change{display:table;max-width:100%;font-size:23rpx;font-weight:500;line-height:1.5;padding:5rpx 14rpx;margin:8rpx 0;border-radius:999rpx;background:var(--surface,#fff);color:var(--text,#262626);border:1rpx solid var(--border,#d7d4ce);}

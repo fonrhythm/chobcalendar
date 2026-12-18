@@ -1,1 +1,1 @@
-module.exports={id:'20261218-notice-studio-v1',version:'1.0.7'};
+module.exports={id:'20261218-postponed-cards-v1',version:'1.0.8'};
