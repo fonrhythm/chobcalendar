@@ -1,1 +1,1 @@
-module.exports={id:'20261218-notice-layout-v2',version:'1.0.9'};
+module.exports={id:'20261218-notice-clean-v3',version:'1.0.10'};
